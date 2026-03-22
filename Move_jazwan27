@@ -1,0 +1,137 @@
+--// Created by Ghazwan - Move_jazwan27 Final Edition
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local players = game:GetService("Players")
+local workspace = game:GetService("Workspace")
+local localPlayer = players.LocalPlayer
+
+--// تنظيف الواجهة القديمة إذا كانت موجودة
+if CoreGui:FindFirstChild("Move_jazwan27_UI") then
+    CoreGui.Move_jazwan27_UI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui", CoreGui)
+ScreenGui.Name = "Move_jazwan27_UI"
+
+--// الإطار الرئيسي
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Position = UDim2.new(0.5, -125, 0.5, -85)
+MainFrame.Size = UDim2.new(0, 250, 0, 180) -- زدنا الطول قليلاً للكلام التوضيحي
+MainFrame.Active = true
+MainFrame.Draggable = true 
+Instance.new("UICorner", MainFrame)
+
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Thickness = 3
+spawn(function()
+    local counter = 0
+    while wait() do
+        counter = counter + 0.01
+        MainStroke.Color = Color3.fromHSV(counter % 1, 1, 1)
+    end
+end)
+
+--// العنوان (Header)
+local Header = Instance.new("Frame", MainFrame)
+Header.Size = UDim2.new(1, 0, 0, 35)
+Header.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+Instance.new("UICorner", Header)
+
+local Title = Instance.new("TextLabel", Header)
+Title.Size = UDim2.new(1, -40, 1, 0)
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.Text = "Move_jazwan27"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+--// زر الإغلاق [X]
+local CloseBtn = Instance.new("TextButton", Header)
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -32, 0, 2)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1, 1, 1)
+CloseBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", CloseBtn)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    MainFrame:TweenSize(UDim2.new(0, 0, 0, 0), "In", "Back", 0.5, true)
+    wait(0.5)
+    ScreenGui:Destroy()
+end)
+
+--// زر الانتقال
+local TPBtn = Instance.new("TextButton", MainFrame)
+TPBtn.Size = UDim2.new(0.8, 0, 0, 40)
+TPBtn.Position = UDim2.new(0.1, 0, 0.35, 0)
+TPBtn.Text = "enemy staircase"
+TPBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+TPBtn.TextColor3 = Color3.new(1, 1, 1)
+TPBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", TPBtn)
+
+--// نص التنبيه أسفل الزر
+local WarningLabel = Instance.new("TextLabel", MainFrame)
+WarningLabel.Size = UDim2.new(0.9, 0, 0, 60)
+WarningLabel.Position = UDim2.new(0.05, 0, 0.6, 5)
+WarningLabel.Text = "[قد ينتج هذه سكربت بعض الاخطاء في الانتقال. يؤدي ذلك الى موتك. لكن اعد المحاولة مره اخرى للنتقال للمكان مطلوب]"
+WarningLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+WarningLabel.BackgroundTransparency = 1
+WarningLabel.Font = Enum.Font.Gotham
+WarningLabel.TextSize = 10
+WarningLabel.TextWrapped = true
+WarningLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+--// دالة تحديد المسار الذكي
+local function getEnemyLadderPath()
+    local myTeam = localPlayer.Team and localPlayer.Team.Name
+    local targetTeamName = (myTeam == "Red") and "Blue" or "Red"
+    
+    return workspace:FindFirstChild("Map") 
+        and workspace.Map:FindFirstChild(targetTeamName) 
+        and workspace.Map[targetTeamName]:FindFirstChild("Hole") 
+        and workspace.Map[targetTeamName].Hole:FindFirstChild("Ladder")
+end
+
+--// تنفيذ الانتقال
+TPBtn.MouseButton1Click:Connect(function()
+    local char = localPlayer.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    
+    local ladderFolder = getEnemyLadderPath()
+    
+    if ladderFolder then
+        local parts = {}
+        for _, obj in pairs(ladderFolder:GetDescendants()) do
+            if obj:IsA("BasePart") then table.insert(parts, obj) end
+        end
+        
+        if #parts > 0 then
+            local sumPos = Vector3.new(0, 0, 0)
+            for _, p in pairs(parts) do sumPos = sumPos + p.Position end
+            local centerPos = sumPos / #parts
+            
+            -- الإزاحة التكتيكية (4 قدم)
+            local finalPos = centerPos + Vector3.new(4, 0, 4) 
+            char.HumanoidRootPart.CFrame = CFrame.new(finalPos, centerPos)
+            
+            TPBtn.Text = "Done!"
+            TPBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+            wait(1)
+            TPBtn.Text = "enemy staircase"
+            TPBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        else
+            TPBtn.Text = "No ladder found"
+        end
+    else
+        TPBtn.Text = "Target not ready"
+    end
+end)
+
+--// أنيميشن الفتح
+MainFrame.Size = UDim2.new(0, 0, 0, 0)
+MainFrame:TweenSize(UDim2.new(0, 250, 0, 180), "Out", "Back", 0.6, true)
